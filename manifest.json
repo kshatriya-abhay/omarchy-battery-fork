@@ -23,7 +23,7 @@
       "criticalThreshold": 10,
       "notifyOnLow": true,
       "notifyRepeatMinutes": 0,
-      "deviceTypes": ["mouse", "keyboard", "headset", "gamepad"]
+      "deviceTypes": ["mouse", "keyboard", "headset", "gamepad", "phone"]
     },
     "schema": [
       {"key": "lowThreshold", "type": "integer", "min": 5, "max": 50, "label": "Peripheral warning battery %"},
@@ -32,7 +32,7 @@
       {"key": "notifyRepeatMinutes", "type": "integer", "min": 0, "max": 720,
        "label": "Re-notify every N minutes while low (0 = once)"},
       {"key": "deviceTypes", "type": "multiselect",
-       "options": ["mouse", "keyboard", "headset", "headphones", "gamepad", "pen", "other"],
+       "options": ["mouse", "keyboard", "headset", "headphones", "gamepad", "pen", "phone", "other"],
        "label": "Peripheral types to show"}
     ]
   },

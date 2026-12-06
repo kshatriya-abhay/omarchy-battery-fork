@@ -5,9 +5,12 @@ system stats), with peripheral batteries added from
 [omarchy-peripheral-battery](https://github.com/kshatriya-abhay/omarchy-peripheral-battery).
 
 The bar looks the same as stock. The popup gets a **Peripherals** section
-listing each wireless mouse, keyboard, headset or controller with its charge.
+listing each wireless mouse, keyboard, headset or controller with its charge,
+and your phone if it's connected through
+[Flux](https://github.com/bjarneo/flux).
 A device turns red when it drops to the low threshold (20% by default), and a
 desktop notification fires at the same point, with a critical one at 10%.
+Phones are left out of these notifications, because Flux already sends its own.
 
 ## Branches
 

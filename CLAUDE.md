@@ -22,6 +22,14 @@ batteries (mouse, keyboard, headset, controllers), adapted from
   one-shot: it runs on the 30 s poll and prints nothing when the controller is
   absent. The Aether one is `persistent: true`: it runs for the life of the
   shell and prints a line only when the reading changes.
+- Phones come from Flux (the `omarchy-flux` package's fluxd), through
+  `FluxSource.qml`: it runs `flux-cli watch` for the life of the shell, which
+  prints fluxd's whole state as one JSON line per change, and keeps each paired
+  phone that is `online` with a `battery.charge`. fluxd may keep the last reading
+  after the phone disconnects, so an offline phone is hidden, not shown stale.
+  If fluxd is down, watch exits and is retried every 30 s. Phones never get the
+  plugin's low-battery notification: Flux already sends its own at 15% and
+  can't be told not to.
 - The Aether helper is event-driven to stay cheap: inotify on `/dev` for
   hotplug, no requests at all on the cable, and on the dongle one reading
   every 5 min, sent only after the mouse sends some input (so a sleeping

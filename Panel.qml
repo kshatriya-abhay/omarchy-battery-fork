@@ -79,7 +79,7 @@ Panel {
   readonly property int criticalThreshold: Math.min(setting("criticalThreshold", 10), lowThreshold - 1)
   readonly property bool notifyOnLow: setting("notifyOnLow", true)
   readonly property int notifyRepeatMinutes: setting("notifyRepeatMinutes", 0)
-  readonly property var deviceTypes: listSetting("deviceTypes", ["mouse", "keyboard", "headset", "gamepad"])
+  readonly property var deviceTypes: listSetting("deviceTypes", ["mouse", "keyboard", "headset", "gamepad", "phone"])
 
   // shell.json lists arrive as a list type that fails Array.isArray and lacks
   // array methods, so copy anything list-like into a plain array.

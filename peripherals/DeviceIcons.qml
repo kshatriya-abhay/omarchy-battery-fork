@@ -12,7 +12,7 @@ QtObject {
     // Canonical peripheral types we display. Also the default filter set.
     readonly property var known: [
         "mouse", "keyboard", "headset", "headphones",
-        "gamepad", "pen", "other"
+        "gamepad", "pen", "phone", "other"
     ]
 
     // Section-header words `upower -i` can emit (path B parses these). Superset of
@@ -50,6 +50,7 @@ QtObject {
         case "headphones":   return String.fromCodePoint(0xF02CB); // nf-md-headphones
         case "gamepad":      return String.fromCodePoint(0xF0297); // nf-md-gamepad_variant
         case "pen":          return String.fromCodePoint(0xF03EA); // nf-md-pen
+        case "phone":        return String.fromCodePoint(0xF011C); // nf-md-cellphone
         default:             return String.fromCodePoint(0xF0FB0); // nf-md-devices
         }
     }

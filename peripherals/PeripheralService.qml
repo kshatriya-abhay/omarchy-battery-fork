@@ -33,6 +33,10 @@ Item {
         persistent: true        // event-driven: no per-poll process
         onDeviceChanged: svc.publish()
     }
+    FluxSource {
+        id: flux                // phones, through fluxd
+        onDevicesChanged: svc.publish()
+    }
 
     // --- PATH B: parse the `upower` CLI ----------------------------------
     // upower -e         -> device object paths (one per line)
@@ -175,6 +179,8 @@ Item {
         var aether = aetherMouse.device;
         if (aether && deviceTypes.includes(aether.type))
             merged.push(aether);
+        for (var j = 0; j < flux.devices.length; j++)
+            if (deviceTypes.includes(flux.devices[j].type)) merged.push(flux.devices[j]);
 
         devices = merged;
         checkLow(merged);
@@ -190,6 +196,9 @@ Item {
 
         for (var i = 0; i < list.length; i++) {
             var d = list[i];
+            // Flux already warns at 15% on its own, with no way to turn it
+            // off; a second warning at 20% would only double up.
+            if (d.type === "phone") continue;
             var t = DeviceIcons.tier(d.pct, d.state, lowThreshold, criticalThreshold);
             var entry = _notified[d.id];
 
