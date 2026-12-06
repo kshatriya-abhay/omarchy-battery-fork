@@ -30,6 +30,16 @@ batteries (mouse, keyboard, headset, controllers), adapted from
   If fluxd is down, watch exits and is retried every 30 s. Phones never get the
   plugin's low-battery notification: Flux already sends its own at 15% and
   can't be told not to.
+- Pins: the pin on a popup row adds the device's `DeviceIcons.pinKey`
+  (`type:model`, stable across reconnects, unlike UPower's object path) to
+  the `pinnedPeripherals` setting. Right-click on the bar icon (`cycleDisplay`)
+  cycles icon, icon + percentage (`showPercentage`), and icon + the connected
+  pinned devices (`showPeripherals`), skipping the last while none is
+  connected. That mode draws `PeripheralBarStrip.qml` (one pill per device)
+  left of the stock BarIconButton, which is pushed right by `stripWidth`; the
+  widget's width and `openPanelIndicatorWidth` add `stripWidth` too. It's
+  items, not the button's `labelText`, because the bar font is monospaced:
+  text can't make the gap inside a device narrower than the gap between two.
 - The Aether helper is event-driven to stay cheap: inotify on `/dev` for
   hotplug, no requests at all on the cable, and on the dongle one reading
   every 5 min, sent only after the mouse sends some input (so a sleeping
@@ -80,7 +90,7 @@ the commands to resolve it by hand. It always exits 0. It runs after every `omar
 3. Check the shell log for QML errors mentioning `abhay.power` or `peripherals/`:
    `quickshell log -p /usr/share/omarchy/shell | grep -iE 'abhay.power/|peripherals/|Error'`
 
-To test without clicking: `omarchy-shell omarchy.power open|close|toggleCompact`
+To test without clicking: `omarchy-shell omarchy.power open|close|cycleDisplay`
 (the clone keeps the built-in IPC target), then screenshot with `grim`.
 
 Never edit `/usr/share/omarchy/`; it belongs to the omarchy package.

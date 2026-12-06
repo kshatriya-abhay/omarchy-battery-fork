@@ -28,7 +28,8 @@ Panel {
   // With the percentage shown the button paints a text block wider than an
   // icon, so the open-panel mark takes the painted width instead of the
   // icon-sized fraction of the slot the fallback assumes.
-  readonly property real openPanelIndicatorWidth: showPercentage && !button.vertical ? button.paintedContentWidth : 0
+  readonly property real openPanelIndicatorWidth: stripWidth > 0 ? stripWidth + button.paintedContentWidth
+    : showPercentage && !button.vertical ? button.paintedContentWidth : 0
   readonly property bool batteryPresent: {
     var device = UPower.displayDevice
     return !!(device && device.isPresent)
@@ -104,6 +105,35 @@ Panel {
   onNotifyRepeatMinutesChanged: syncPeripheralSettings()
   onDeviceTypesChanged: syncPeripheralSettings()
   Component.onCompleted: syncPeripheralSettings()
+
+  // Right-click cycles the bar through: icon, icon + percentage, and icon +
+  // the pinned peripherals that are connected. That last one is skipped while
+  // none of them is, since it would look the same as the icon alone.
+  readonly property bool showPeripherals: setting("showPeripherals", false) === true
+  readonly property var pinnedPeripherals: listSetting("pinnedPeripherals", [])
+  readonly property var pinnedDevices: peripherals.filter(function(d) {
+    return pinnedPeripherals.indexOf(DeviceIcons.pinKey(d)) >= 0
+  })
+
+  function saveSettings(patch) {
+    root.settings = Object.assign({}, root.settings, patch)
+    if (root.bar && root.bar.shell) root.bar.shell.updateEntryInline(root.moduleName, root.settings)
+  }
+
+  function cycleDisplay() {
+    if (showPeripherals) saveSettings({ showPercentage: false, showPeripherals: false })
+    else if (showPercentage && pinnedDevices.length > 0) saveSettings({ showPercentage: false, showPeripherals: true })
+    else if (showPercentage) saveSettings({ showPercentage: false })
+    else saveSettings({ showPercentage: true })
+  }
+
+  function togglePin(key) {
+    var pins = pinnedPeripherals.slice()
+    var i = pins.indexOf(key)
+    if (i >= 0) pins.splice(i, 1)
+    else pins.push(key)
+    saveSettings({ pinnedPeripherals: pins })
+  }
 
   function activateCursor() {
     if (focusRow === "limit" && chargeLimitSupported) {
@@ -358,6 +388,7 @@ Panel {
     function hide() { root.close() }
     function toggle() { root.toggle() }
     function togglePercentage() { root.togglePercentage() }
+    function cycleDisplay() { root.cycleDisplay() }
   }
 
   onOpenedChanged: {
@@ -384,7 +415,7 @@ Panel {
   onBatteryPresentChanged: if (!batteryPresent) close()
 
   visible: batteryPresent
-  implicitWidth: batteryPresent ? button.implicitWidth : 0
+  implicitWidth: batteryPresent ? button.implicitWidth + stripWidth : 0
   implicitHeight: batteryPresent ? button.implicitHeight : 0
 
   Connections {
@@ -492,16 +523,49 @@ Panel {
     }
   }
 
+  // Peripherals mode: the pinned devices, left of the battery icon. The
+  // icon's slot already pads its own side; stripWidth adds a little past that.
+  readonly property real stripWidth: peripheralStrip.visible ? peripheralStrip.width + Style.space(2) : 0
+  PeripheralBarStrip {
+    id: peripheralStrip
+    visible: root.showPeripherals && !button.vertical && root.pinnedDevices.length > 0
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    devices: root.pinnedDevices
+    foreground: root.barForeground
+    urgent: root.bar ? root.bar.urgent : Commons.Color.urgent
+    fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
+    lowThreshold: root.lowThreshold
+    criticalThreshold: root.criticalThreshold
+  }
+
+  // Clicks on the devices act like clicks on the icon. Beside the strip, not
+  // in it: a Row lays out every child, so it can't hold a fill.
+  MouseArea {
+    visible: peripheralStrip.visible
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    width: root.stripWidth
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    cursorShape: Qt.PointingHandCursor
+    onPressed: function(mouse) {
+      if (mouse.button === Qt.RightButton) root.cycleDisplay()
+      else root.toggle()
+    }
+  }
+
   BarIconButton {
     id: button
     anchors.fill: parent
+    anchors.leftMargin: root.stripWidth
     bar: root.bar
     text: root.batteryIcon()
     labelText: root.showPercentage && !vertical ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : ""
     tooltipText: ""
     onPressed: function(b) {
       if (!root.batteryPresent) return
-      if (b === Qt.RightButton) root.togglePercentage()
+      if (b === Qt.RightButton) root.cycleDisplay()
       else root.toggle()
     }
   }
@@ -1071,6 +1135,8 @@ Panel {
           devices: root.peripherals
           lowThreshold: root.lowThreshold
           criticalThreshold: root.criticalThreshold
+          pinned: root.pinnedPeripherals
+          onPinToggled: function(key) { root.togglePin(key) }
         }
       }
     }

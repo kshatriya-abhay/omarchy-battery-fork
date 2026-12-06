@@ -4,3 +4,4 @@ PeripheralService PeripheralService.qml
 PeripheralSection PeripheralSection.qml
 HelperSource HelperSource.qml
 FluxSource FluxSource.qml
+PeripheralBarStrip PeripheralBarStrip.qml

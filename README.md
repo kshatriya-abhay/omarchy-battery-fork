@@ -12,6 +12,11 @@ A device turns red when it drops to the low threshold (20% by default), and a
 desktop notification fires at the same point, with a critical one at 10%.
 Phones are left out of these notifications, because Flux already sends its own.
 
+Pin a device with the pin at the end of its row. Right-click the bar icon to
+cycle what the bar shows: the icon, the icon with the battery percentage, or
+the icon with each pinned device that's connected, each in its own pill (its
+icon, charge, and a bolt while it charges; the pill turns red when it's low).
+
 ## Branches
 
 - `upstream`: the stock `omarchy.power` files, one commit per Omarchy version.

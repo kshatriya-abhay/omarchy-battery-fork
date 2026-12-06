@@ -55,6 +55,15 @@ QtObject {
         }
     }
 
+    // What a pin remembers a device by: its type and name, which stay the same
+    // when it reconnects (UPower's object path may not).
+    function pinKey(d) {
+        return d.type + ":" + (d.model || "");
+    }
+
+    readonly property string pin: String.fromCodePoint(0xF0403)        // nf-md-pin
+    readonly property string pinOutline: String.fromCodePoint(0xF0931) // nf-md-pin_outline
+
     // charging indicator: nf-md-lightning_bolt
     readonly property string bolt: String.fromCodePoint(0xF140B)
 }
