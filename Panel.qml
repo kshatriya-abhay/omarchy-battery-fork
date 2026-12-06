@@ -127,6 +127,15 @@ Panel {
     else saveSettings({ showPercentage: true })
   }
 
+  // The bar lays its own press handler over every widget and passes a click
+  // to the registered button under it (the battery icon), else to this root.
+  // So a click on a pinned device lands here, and acts as one on the icon.
+  function triggerPress(b) {
+    if (!root.batteryPresent) return
+    if (b === Qt.RightButton) root.cycleDisplay()
+    else root.toggle()
+  }
+
   function togglePin(key) {
     var pins = pinnedPeripherals.slice()
     var i = pins.indexOf(key)
@@ -539,22 +548,6 @@ Panel {
     criticalThreshold: root.criticalThreshold
   }
 
-  // Clicks on the devices act like clicks on the icon. Beside the strip, not
-  // in it: a Row lays out every child, so it can't hold a fill.
-  MouseArea {
-    visible: peripheralStrip.visible
-    anchors.left: parent.left
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    width: root.stripWidth
-    acceptedButtons: Qt.LeftButton | Qt.RightButton
-    cursorShape: Qt.PointingHandCursor
-    onPressed: function(mouse) {
-      if (mouse.button === Qt.RightButton) root.cycleDisplay()
-      else root.toggle()
-    }
-  }
-
   BarIconButton {
     id: button
     anchors.fill: parent
@@ -563,11 +556,7 @@ Panel {
     text: root.batteryIcon()
     labelText: root.showPercentage && !vertical ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : ""
     tooltipText: ""
-    onPressed: function(b) {
-      if (!root.batteryPresent) return
-      if (b === Qt.RightButton) root.cycleDisplay()
-      else root.toggle()
-    }
+    onPressed: function(b) { root.triggerPress(b) }
   }
 
   KeyboardPanel {
