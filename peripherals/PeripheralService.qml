@@ -190,31 +190,55 @@ Item {
     // Per device: { tier, ts } while at warning (1) or critical (2). Re-notify
     // when the tier increases (1 -> 2), or after notifyRepeatMinutes elapses
     // at the same tier (0 = disabled, the original once-per-dip behavior).
+    // Once the device charges, its card is taken off the screen, and so is
+    // the card of a device that reconnects no longer low. Devices are known
+    // by DeviceIcons.pinKey: UPower's object path can change on a reconnect.
+    readonly property int fluxLowPercent: 15   // where Flux warns about a phone
     property var _notified: ({})
+    property var _phoneCharging: ({})
+    property var _present: ({})
     function checkLow(list) {
-        if (!notifyOnLow) return;
-
+        var present = {};
         for (var i = 0; i < list.length; i++) {
             var d = list[i];
-            // Flux already warns at 15% on its own, with no way to turn it
-            // off; a second warning at 20% would only double up.
-            if (d.type === "phone") continue;
-            var t = DeviceIcons.tier(d.pct, d.state, lowThreshold, criticalThreshold);
-            var entry = _notified[d.id];
+            var key = DeviceIcons.pinKey(d);
+            var appeared = !_present[key];
+            present[key] = true;
 
-            if (t > 0) {
+            // Flux already warns at 15% on its own, with no way to turn it
+            // off; a second warning at 20% would only double up. Its card
+            // stays until dismissed, so take it down when the phone charges,
+            // or reconnects above 15%.
+            if (d.type === "phone") {
+                if ((d.charging && (appeared || !_phoneCharging[key]))
+                    || (appeared && typeof d.pct === "number" && d.pct > fluxLowPercent))
+                    dismiss(d.model + " battery is low");
+                _phoneCharging[key] = d.charging;
+                continue;
+            }
+
+            var t = DeviceIcons.tier(d.pct, d.state, lowThreshold, criticalThreshold);
+            var entry = _notified[key];
+
+            if (t === 0 && (entry || appeared)) {
+                // Charging (tier() is 0 while it charges), back above the
+                // threshold, or back after a while and no longer low: a card
+                // from before may still be up, even one from before a restart
+                // of the shell.
+                dismiss(cardPrefix(d));
+                delete _notified[key];
+            } else if (t > 0 && notifyOnLow) {
                 var now = Date.now();
                 var escalated = entry && t > entry.tier;
                 var dueForRepeat = entry && notifyRepeatMinutes > 0
                     && (now - entry.ts) >= notifyRepeatMinutes * 60000;
                 if (!entry || escalated || dueForRepeat) {
                     notify(d, t);
-                    _notified[d.id] = {tier: t, ts: now};
+                    _notified[key] = {tier: t, ts: now};
                 }
-            } else if (entry) {
-                delete _notified[d.id];
             }
         }
+        _present = present;
     }
 
     function nextDetail() {
@@ -226,12 +250,37 @@ Item {
     }
 
 
-    Process { id: notifier }           // reuse for notify-send
+    // One process per command, so two devices going low together don't
+    // overwrite each other's.
+    Component {
+        id: oneShot
+        Process {
+            running: true
+            onExited: destroy()
+        }
+    }
+    function run(args) {
+        oneShot.createObject(svc, {command: args});
+    }
+
+    // Cards are found by a substring of their title (Omarchy's
+    // `notifications dismiss`), so every title starts with the device's name.
+    function cardPrefix(d) {
+        return (d.model || d.type) + ": ";
+    }
+
+    // Takes cards off the screen. Omarchy keeps a card it already shows when
+    // its sender closes it over D-Bus, so this goes through its IPC instead.
+    function dismiss(titlePart) {
+        run(["omarchy-shell", "notifications", "dismiss", titlePart]);
+    }
+
+    // Any earlier card for the device (a warning now critical, or a repeat)
+    // goes first, so they don't stack up.
     function notify(d, tier) {
         var urgency = tier >= 2 ? "critical" : "normal";
-        var title = tier >= 2 ? "Critical battery" : "Low battery";
-        notifier.command = ["notify-send", "-u", urgency,
-            title, (d.model || d.type) + " " + d.pct + "%"];
-        notifier.running = true;
+        var title = cardPrefix(d) + (tier >= 2 ? "critical battery" : "low battery");
+        run(["sh", "-c", 'omarchy-shell notifications dismiss "$1" >/dev/null 2>&1; exec notify-send -u "$2" "$3" "$4"',
+             "sh", cardPrefix(d), urgency, title, d.pct + "% left"]);
     }
 }

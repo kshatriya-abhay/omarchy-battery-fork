@@ -30,6 +30,16 @@ batteries (mouse, keyboard, headset, controllers), adapted from
   If fluxd is down, watch exits and is retried every 30 s. Phones never get the
   plugin's low-battery notification: Flux already sends its own at 15% and
   can't be told not to.
+- Low-battery cards are titled `<device>: low battery` (or `critical
+  battery`), and taken off the screen once the device charges (or is back
+  above the threshold), when it reconnects (or the shell starts) no longer
+  low, or before a newer card for the same device. Devices are tracked by
+  `pinKey`, since UPower's object path can change on a reconnect. That
+  goes through Omarchy's `omarchy-shell notifications dismiss <title
+  substring>`: a D-Bus `CloseNotification` doesn't work, because Omarchy keeps
+  a card it already shows when its sender closes it. Flux's own card for a
+  phone (`<phone> battery is low`) is dismissed the same way when the phone
+  starts charging, or reconnects above Flux's 15%.
 - Pins: the pin on a popup row adds the device's `DeviceIcons.pinKey`
   (`type:model`, stable across reconnects, unlike UPower's object path) to
   the `pinnedPeripherals` setting. Right-click on the bar icon (`cycleDisplay`)
